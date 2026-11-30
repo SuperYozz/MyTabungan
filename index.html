@@ -200,7 +200,14 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,addDoc,setDoc,deleteDoc,onSnapshot,query,orderBy} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const firebaseConfig={apiKey:"ISI_API_KEY",authDomain:"ISI_PROJECT.firebaseapp.com",projectId:"ISI_PROJECT",appId:"ISI_APP_ID"};
+const firebaseConfig = {
+  apiKey: "AIzaSyBs_qhY4g0CMBLlmnfaCy4_KwwJyiGSWjA",
+  authDomain: "mytabungan-7eb34.firebaseapp.com",
+  projectId: "mytabungan-7eb34",
+  storageBucket: "mytabungan-7eb34.firebasestorage.app",
+  messagingSenderId: "228471110794",
+  appId: "1:228471110794:web:9e6781a5393cc65c568173"
+};
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app);
 const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
