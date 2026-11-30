@@ -207,7 +207,7 @@ $('th').onclick=()=>{LS.s('theme',document.documentElement.dataset.t==='dark'?'l
 let hid=LS.g('hid')==='1';
 $('eye').onclick=()=>{hid=!hid;LS.s('hid',hid?'1':'0');render()};
 
-$('gbtn').onclick=async()=>{$('lerr').textContent='';try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$('lerr').textContent='+(e.code||e.message)+'}};
+$('gbtn').onclick=async()=>{$('lerr').textContent='';try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){console.error(e);$('lerr').textContent='Login gagal: '+(e.code||e.message)}};
 $('out').onclick=()=>signOut(auth);
 
 let unsubs=[];
