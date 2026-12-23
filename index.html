@@ -102,6 +102,7 @@ input:focus,select:focus{border-color:var(--teal)}
 <body>
 <div id="login" class="login">
   <h1 style="font-size:28px;font-weight:700;margin:0">My<span style="color:var(--teal)">Tabungan</span></h1>
+  <p class="sub" style="max-width:280px">Catat uang tunai dan digital dalam satu tempat. Data tersimpan di akunmu dan bisa dibuka dari HP maupun laptop.</p>
   <button class="btn" id="gbtn">Masuk dengan Google</button>
   <p class="err" id="lerr"></p>
 </div>
@@ -265,13 +266,13 @@ function render(){
   $('groups').innerHTML=[['tunai','Dompet','Tunai','--wal'],['digital','Digital','E-wallet','--dig']].map(g=>`<div class="card" style="margin:0 0 2px"><span class="pill" style="color:var(${g[3]})">${g[2]}</span><p class="sub" style="margin-top:8px">${g[1]}</p><p class="num" style="font-size:17px">${money(sum(g[0]))}</p></div>`).join('');
   $('tiles').innerHTML=S.acc.filter(a=>a.group==='digital'&&!a.arch).map(a=>`<div class="tile" style="cursor:default">${dotH(a)}<div style="min-width:0"><p class="sub" style="font-size:11px">${esc(a.name)}</p><p class="num" style="font-size:12px">${money(b[a.id]||0)}</p></div></div>`).join('');
   const ud=S.acc.filter(a=>a.group==='utang'&&(!a.arch||b[a.id])),dt=ud.reduce((s,a)=>s+Math.max(0,-(b[a.id]||0)),0);$('debt').style.display=ud.length?'block':'none';
-  $('debt').innerHTML=ud.map(a=>`<div class="row" style="margin-bottom:8px"><div class="row" style="justify-content:flex-start;gap:10px">${dotH(a)}<div><p style="font-weight:500">${esc(a.name)}</p><p class="sub">Utang aktif. Bayar lewat Pindah.</p></div></div><p class="num" style="color:var(--debt)">${money(Math.max(0,-(b[a.id]||0)))}</p></div>`).join('')+`<div class="row sub"><span>Tabungan bersih (setelah utang)</span><b class="num">${money(sum()-dt)}</b></div>`+cicLine();
+  $('debt').innerHTML=ud.map(a=>`<div class="row" style="margin-bottom:8px"><div class="row" style="justify-content:flex-start;gap:10px">${dotH(a)}<div><p style="font-weight:500">${esc(a.name)}</p><p class="sub">Utang aktif. Bayar lewat Rencana, Cicilan Paylater.</p></div></div><p class="num" style="color:var(--debt)">${money(Math.max(0,-(b[a.id]||0)))}</p></div>`).join('')+`<div class="row sub"><span>Tabungan bersih (setelah utang)</span><b class="num">${money(sum()-dt)}</b></div>`+cicLine();
   $('list').innerHTML=S.tx.slice(0,200).map(t=>{
     const isT=t.type==='transfer',isA=t.type==='adjust'||t.type==='loan',a=A(isT?t.from:t.acc);
     const col=t.type==='income'?'var(--inc)':t.type==='expense'?'var(--exp)':'var(--dig)';
     const sign=t.type==='income'?'+':t.type==='expense'?'-':'';
     const amt=isA?(t.amount>=0?'+':'-')+rp(Math.abs(t.amount)):sign+rp(t.amount);
-    const title=isT?`${esc(A(t.from).name)} → ${esc(A(t.to).name)}`:t.type==='loan'?'Pinjaman':isA?'Koreksi saldo':esc(t.cat||(t.type==='income'?'Pemasukan':'Pengeluaran'));
+    const title=isT?`${esc(A(t.from).name)} → ${esc(A(t.to).name)}`:t.type==='loan'?(t.label||'Pinjaman'):isA?'Koreksi saldo':esc(t.cat||(t.type==='income'?'Pemasukan':'Pengeluaran'));
     return `<div class="li" data-vw="${t.id}" style="cursor:pointer">${dotH(a)}<div class="m"><p style="font-weight:500">${title}</p><p class="sub">${esc(A(isT?t.from:t.acc).name)} · ${t.date||''}${t.tag?' · #'+esc(t.tag):''}${t.note?' · '+esc(t.note):''}</p></div><p class="num" style="color:${isA?'var(--sub)':col}">${hid?'•••':amt}</p></div>`}).join('')||'<p class="sub" style="padding:14px 0">Belum ada transaksi. Ketuk tombol + untuk mencatat yang pertama.</p>';
   insights();if($('ak').style.display!=='none')akl();if($('dt').style.display!=='none')detail();
   if($('gr').style.display!=='none'){charts();calendar()}
@@ -294,7 +295,7 @@ const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 function chips(){
   if(S.ty!=='expense'&&A(S.sel).group==='utang')S.sel='dompet';
   const g=A(S.sel).group;
-  $('grp').innerHTML=[['tunai','Dompet'],['digital','Digital']].concat(S.ty==='expense'&&S.acc.some(a=>a.group==='utang'&&!a.arch)?[['utang','Utang']]:[]).map(x=>`<button class="chip ${g===x[0]?'on':''}" data-g="${x[0]}">${x[1]}</button>`).join('');
+  $('grp').innerHTML=[['tunai','Dompet'],['digital','Digital']].map(x=>`<button class="chip ${g===x[0]?'on':''}" data-g="${x[0]}">${x[1]}</button>`).join('');
   $('subs').innerHTML=g!=='tunai'?S.acc.filter(a=>a.group===g&&!a.arch).map(a=>`<button class="chip ${S.sel===a.id?'on':''}" data-a="${a.id}"><i style="background:var(${a.color})"></i>${esc(a.name)}</button>`).join(''):'';
   $('tgw').style.display=S.ty==='expense'?'block':'none';
   $('tg').innerHTML=tags().map(t=>`<button class="chip ${S.tag===t?'on':''}" data-t="${esc(t)}">#${esc(t)}</button>`).join('')+'<button class="chip" data-nt="1">+ Tag baru</button>';
@@ -493,17 +494,18 @@ function cic(){const M=dueList(),ms=Object.keys(M).sort(),cur=today().slice(0,7)
   $('ipay').style.display=ms.length?'block':'none';
   $('ipay').innerHTML=`<p class="lbl">Bayar dari</p><select id="psrc">${ls.map(a=>`<option value="${a.id}" ${a.id===psrc?'selected':''}>${esc(a.name)} (${hid?'•••':rp(B[a.id]||0)})</option>`).join('')}</select><button class="btn" id="pbtn" ${ck.size?'':'disabled style="opacity:.5"'}>${ck.size?'Bayar '+ck.size+' bulan · '+money(sel):'Centang bulan yang mau dibayar'}</button>`}
 async function addInst(){const us=S.acc.filter(a=>a.group==='utang'&&!a.arch);if(!us.length)return toast('Buat akun utang dulu di Akun, Kelola akun.');
-  const v=await dlg({title:'Cicilan baru',msg:'Belanja dicatat penuh sebagai pengeluaran hari ini. Cicilan mulai bulan depan, jatuh tempo tiap tanggal 1. Bunga dihitung per bulan dari total belanja.',fields:[{k:'acc',label:'Akun utang',sel:1,opts:us.map(a=>[a.id,a.name])},{k:'name',label:'Untuk apa',ph:'Beli headset'},{k:'cat',label:'Kategori',sel:1,opts:CAT.expense.map(c=>[c,c])},{k:'tot',label:'Total belanja (Rp)',num:1},{k:'mo',label:'Jumlah bulan',num:1,ph:'6'},{k:'rate',label:'Bunga per bulan (%)',dec:1,ph:'0'}],ok:'Simpan',check:v=>!v.name?'Isi keterangan.':!v.tot?'Isi total belanja.':v.mo<1||v.mo>60?'Jumlah bulan 1 sampai 60.':v.rate<0||v.rate>100?'Bunga 0 sampai 100.':''});
+  const v=await dlg({title:'Cicilan baru',msg:'Belanja ini dicatat sebagai utang, belum sebagai pengeluaran. Pengeluaran baru tercatat saat tiap cicilan kamu bayar. Cicilan mulai bulan depan, jatuh tempo tiap tanggal 1. Bunga dihitung per bulan dari total belanja.',fields:[{k:'acc',label:'Akun utang',sel:1,opts:us.map(a=>[a.id,a.name])},{k:'name',label:'Untuk apa',ph:'Beli headset'},{k:'cat',label:'Kategori',sel:1,opts:CAT.expense.map(c=>[c,c])},{k:'tot',label:'Total belanja (Rp)',num:1},{k:'mo',label:'Jumlah bulan',num:1,ph:'6'},{k:'rate',label:'Bunga per bulan (%)',dec:1,ph:'0'}],ok:'Simpan',check:v=>!v.name?'Isi keterangan.':!v.tot?'Isi total belanja.':v.mo<1||v.mo>60?'Jumlah bulan 1 sampai 60.':v.rate<0||v.rate>100?'Bunga 0 sampai 100.':''});
   if(!v)return;
-  addDoc(collection(db,'users',S.uid,'transactions'),{type:'expense',acc:v.acc,amount:v.tot,cat:v.cat,tag:'',note:v.name+' (cicilan '+v.mo+' bln)',date:today(),createdAt:Date.now()});
-  setDoc(doc(collection(db,'users',S.uid,'installments')),{acc:v.acc,name:v.name,total:v.tot,months:v.mo,rate:v.rate,start:ymAdd(today().slice(0,7),1),paid:[],createdAt:Date.now()});toast('Cicilan ditambahkan')}
+  addDoc(collection(db,'users',S.uid,'transactions'),{type:'loan',acc:v.acc,amount:-v.tot,label:'Utang Paylater',note:v.name+' (cicilan '+v.mo+' bln)',date:today(),createdAt:Date.now()});
+  setDoc(doc(collection(db,'users',S.uid,'installments')),{acc:v.acc,name:v.name,cat:v.cat,total:v.tot,months:v.mo,rate:v.rate,start:ymAdd(today().slice(0,7),1),paid:[],createdAt:Date.now()});toast('Cicilan ditambahkan')}
 async function payInst(){const M=dueList(),ms=[...ck].sort();if(!ms.length)return;
   const src=psrc,tot=ms.reduce((s,m)=>s+mTot(M,m),0),b=bal()[src]||0;
   if(tot>b)return toast('Saldo '+A(src).name+' tidak cukup (tersisa '+rp(b)+', butuh '+rp(tot)+').');
   if(!await yes('Bayar '+ms.length+' bulan ('+ms.map(ymL).join(', ')+') sebesar '+rp(tot)+' dari '+A(src).name+'?','Bayar'))return;
-  const paid={};
-  ms.forEach(m=>{const g={};M[m].forEach(e=>{const k=e.x.acc;g[k]=g[k]||{p:0,f:0};g[k].p+=e.p;g[k].f+=e.f;(paid[e.x.id]=paid[e.x.id]||[]).push(m)});
-    Object.keys(g).forEach(k=>{if(g[k].p+g[k].f>0)addDoc(collection(db,'users',S.uid,'transactions'),{type:'transfer',from:src,to:k,amount:g[k].p,fee:g[k].f,feeLabel:'Bunga cicilan',note:'Cicilan Paylater '+ymL(m),date:today(),createdAt:Date.now()})})});
+  const paid={},tx=o=>addDoc(collection(db,'users',S.uid,'transactions'),{...o,date:today(),createdAt:Date.now()});
+  ms.forEach(m=>M[m].forEach(e=>{const lb=e.x.name+' '+ymL(m);(paid[e.x.id]=paid[e.x.id]||[]).push(m);
+    if(e.p>0){tx({type:'expense',acc:src,amount:e.p,cat:e.x.cat||'Lainnya',tag:'',note:'Cicilan '+lb});tx({type:'loan',acc:e.x.acc,amount:e.p,label:'Bayar utang Paylater',note:lb})}
+    if(e.f>0)tx({type:'expense',acc:src,amount:e.f,cat:'Bunga cicilan',tag:'',note:'Bunga '+lb})}));
   Object.keys(paid).forEach(id=>{const x=S.inst.find(y=>y.id===id);setDoc(doc(db,'users',S.uid,'installments',id),{paid:[...(x.paid||[]),...paid[id]]},{merge:true})});
   ck.clear();toast('Cicilan dibayar')}
 async function delInst(id){if(await yes('Hapus cicilan ini? Pengeluaran belanjanya tetap tercatat.','Hapus',1))deleteDoc(doc(db,'users',S.uid,'installments',id))}
@@ -512,7 +514,7 @@ $('pl').addEventListener('change',e=>{const t=e.target;if(t.dataset.mk){t.checke
 const fmtD=d=>new Date(d+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function detail(){const t=S.tx.find(x=>x.id===S.det);if(!t){go('r');return}
   const isT=t.type==='transfer',fx=t.type==='adjust'||t.type==='loan',col=t.type==='income'?'--inc':t.type==='expense'?'--exp':isT?'--dig':'--sub';
-  const lab={income:'Pemasukan',expense:'Pengeluaran',transfer:'Pindah saldo',adjust:'Koreksi saldo',loan:'Pinjaman'}[t.type]||t.type;
+  const lab={income:'Pemasukan',expense:'Pengeluaran',transfer:'Pindah saldo',adjust:'Koreksi saldo',loan:t.label||'Pinjaman'}[t.type]||t.type;
   const sg=fx?(t.amount>=0?'+':'-'):t.type==='income'?'+':t.type==='expense'?'-':'';
   const R=[['Jenis',lab]].concat(isT?[['Dari',A(t.from).name],['Ke',A(t.to).name]].concat(t.fee?[[t.feeLabel||'Biaya admin',money(t.fee)]]:[]):[['Akun',A(t.acc).name]],t.cat?[['Kategori',t.cat]]:[],t.tag?[['Tag','#'+t.tag]]:[],t.note?[['Catatan',t.note]]:[],[['Tanggal',fmtD(t.date)]],t.createdAt?[['Dicatat pada',new Date(t.createdAt).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})]]:[]);
   $('dtc').innerHTML=`<div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:10px"><button class="ib" id="dtb" aria-label="Kembali">‹</button><p class="sub">Detail transaksi</p></div><p class="num" style="font-size:30px;color:var(${col});margin-bottom:6px">${sg}${money(Math.abs(t.amount))}</p>`+R.map(x=>`<div class="row" style="padding:10px 0;border-top:.5px solid var(--line);align-items:flex-start"><span class="sub">${esc(x[0])}</span><span style="text-align:right;max-width:65%">${esc(x[1])}</span></div>`).join('');

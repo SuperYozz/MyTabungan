@@ -1,9 +1,11 @@
 MyTabungan - cara pasang
 
-1. Firebase (console.firebase.google.com): buat project, aktifkan Authentication > Google.
-2. Buat Firestore Database, tab Rules, tempel isi firestore.rules, lalu Publish.
-3. Project settings > Your apps > Web: salin firebaseConfig, ganti bagian ISI_... di index.html.
-4. Authentication > Settings > Authorized domains: tambahkan usernamekamu.github.io
-5. Upload SEMUA file (selain README.txt) ke repo GitHub, Settings > Pages > aktifkan.
+Config Firebase sudah tertanam di index.html. Tinggal upload.
 
-Pengguna lama: akun SPayLater ditambahkan otomatis saat pertama membuka versi ini.
+1. Upload SEMUA file (selain README.txt) ke repo GitHub, timpa yang lama.
+2. Buka halaman GitHub Pages, tekan Ctrl+Shift+R (di HP: tutup lalu buka ulang tab).
+
+Pengaturan Firebase yang cukup dilakukan sekali:
+- Authentication > Sign-in method > Google: Enabled
+- Authentication > Settings > Authorized domains: superyozz.github.io
+- Firestore Database > Rules: tempel isi firestore.rules, lalu Publish
