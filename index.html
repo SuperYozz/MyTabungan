@@ -118,6 +118,7 @@ input:focus,select:focus{border-color:var(--teal)}
     </header>
     <section id="s1">
       <div class="card" id="due" style="display:none"></div>
+      <div class="card" id="mg" style="display:none"></div>
       <div class="tot">
         <div class="row"><p class="sub">Total tabungan</p><button class="ib" id="eye" aria-label="Sembunyikan saldo"></button></div>
         <p class="num" id="total" style="font-size:30px;margin:4px 0 4px"></p><p class="sub" id="lk" style="margin-bottom:8px"></p>
@@ -163,7 +164,7 @@ input:focus,select:focus{border-color:var(--teal)}
           <div class="row" style="justify-content:flex-start;gap:10px"><span id="aep"></span><button class="chip" id="alp">Unggah logo</button><button class="chip" id="alr">Hapus logo</button></div><input type="file" id="alf" accept="image/*" style="display:none">
           <div class="chips"><button class="chip" id="aes">Simpan</button><button class="chip" id="aec2">Batal</button></div></div></div>
       <div class="card"><p style="font-weight:700">Tag</p><p class="sub">Dipakai di form pengeluaran dan filter grafik. Ketuk untuk menghapus.</p><div class="chips" id="tgl"></div><div class="row"><input type="text" id="tn" placeholder="Kuliah"><button class="chip" id="ta">Tambah</button></div></div>
-      <div class="card"><p style="font-weight:700">Data</p><div class="chips"><button class="chip" id="ecsv">Export CSV</button><button class="chip" id="ejson">Backup JSON</button><button class="chip" id="rjson">Restore backup</button><input type="file" id="rfile" accept=".json" style="display:none"></div></div>
+      <div class="card"><p style="font-weight:700">Data</p><div class="chips"><button class="chip" id="ecsv">Export CSV</button><button class="chip" id="ejson">Backup JSON</button><button class="chip" id="rjson">Restore backup</button><button class="chip" id="mig">Perbarui data cicilan lama</button><input type="file" id="rfile" accept=".json" style="display:none"></div></div>
       <div class="card"><p class="sub" id="mail" style="margin-bottom:8px"></p><button class="chip" id="lo">Keluar</button></div>
     </section>
   </div>
@@ -274,11 +275,12 @@ function render(){
     const amt=isA?(t.amount>=0?'+':'-')+rp(Math.abs(t.amount)):sign+rp(t.amount);
     const title=isT?`${esc(A(t.from).name)} → ${esc(A(t.to).name)}`:t.type==='loan'?(t.label||'Pinjaman'):isA?'Koreksi saldo':esc(t.cat||(t.type==='income'?'Pemasukan':'Pengeluaran'));
     return `<div class="li" data-vw="${t.id}" style="cursor:pointer">${dotH(a)}<div class="m"><p style="font-weight:500">${title}</p><p class="sub">${esc(A(isT?t.from:t.acc).name)} · ${t.date||''}${t.tag?' · #'+esc(t.tag):''}${t.note?' · '+esc(t.note):''}</p></div><p class="num" style="color:${isA?'var(--sub)':col}">${hid?'•••':amt}</p></div>`}).join('')||'<p class="sub" style="padding:14px 0">Belum ada transaksi. Ketuk tombol + untuk mencatat yang pertama.</p>';
-  insights();if($('ak').style.display!=='none')akl();if($('dt').style.display!=='none')detail();
+  mgShow();insights();if($('ak').style.display!=='none')akl();if($('dt').style.display!=='none')detail();
   if($('gr').style.display!=='none'){charts();calendar()}
   if($('pl').style.display!=='none')plan();
 }
 document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-mg]')){migrasi();return}
   const fk=e.target.closest('[data-fk]');if(fk){fanClose();openSheet(null,fk.dataset.fk);return}
   const d=e.target.closest('[data-del]');
   const vw=e.target.closest('[data-vw]');if(vw){S.det=vw.dataset.vw;detail();go('d')}
@@ -525,6 +527,26 @@ $('dt').addEventListener('click',async e=>{const b=e.target.closest('button');if
   if(b.id==='dtdel'){const ob=bal(),nb=bal(t.id),bad=S.acc.find(a=>a.group!=='utang'&&(nb[a.id]||0)<0&&(ob[a.id]||0)>=0);
     if(bad)return toast('Tidak bisa dihapus: saldo '+bad.name+' akan menjadi minus.');
     if(await yes('Hapus transaksi ini? Saldo akan dihitung ulang.','Hapus',1)){delTx(t.id);go('r')}}});
+function oldSets(){const U=id=>A(id).group==='utang',old=S.tx.filter(t=>t.type==='expense'&&U(t.acc)&&/\(cicilan \d+ bln\)$/.test(t.note||'')),
+  pay=S.tx.filter(t=>t.type==='transfer'&&t.feeLabel==='Bunga cicilan'&&U(t.to)&&/^Cicilan Paylater /.test(t.note||'')),
+  direct=S.tx.filter(t=>t.type==='expense'&&U(t.acc)&&!old.includes(t));return{old,pay,direct}}
+function mgShow(){const o=oldSets(),n=o.old.length+o.pay.length;$('mg').style.display=n?'block':'none';
+  $('mg').innerHTML=n?`<div class="row"><div><p style="font-weight:500">Data cicilan versi lama</p><p class="sub">${n} catatan perlu diperbarui agar pengeluaran dihitung saat dibayar. Saldo tidak berubah.</p></div><button class="chip" data-mg="1">Perbarui</button></div>`:''}
+async function migrasi(){const o=oldSets();if(!o.old.length&&!o.pay.length)return toast('Tidak ada data cicilan lama yang perlu diperbarui.');
+  const dsum=o.direct.reduce((s,t)=>s+t.amount,0);
+  if(!await dlg({title:'Perbarui data cicilan lama?',msg:o.old.length+' belanja cicilan dan '+o.pay.length+' pembayaran cicilan versi lama akan diubah supaya pengeluaran dihitung saat dibayar. Saldo semua akun tidak berubah.'+(o.direct.length?' '+o.direct.length+' pengeluaran langsung lewat akun utang ('+rp(dsum)+') dibiarkan apa adanya.':'')+' Disarankan Backup JSON dulu.',ok:'Perbarui'}))return;
+  const col=(n)=>collection(db,'users',S.uid,n);
+  o.old.forEach(t=>{const {id,cat,tag,...rest}=t;setDoc(doc(col('transactions'),id),{...rest,type:'loan',amount:-t.amount,label:'Utang Paylater'});
+    const x=S.inst.find(y=>y.acc===t.acc&&y.total===t.amount&&t.note===y.name+' (cicilan '+y.months+' bln)');if(x&&!x.cat&&cat){x.cat=cat;setDoc(doc(col('installments'),x.id),{cat},{merge:true})}});
+  o.pay.forEach(t=>{const w=t.note.slice(17).split(' '),ix=MN.indexOf(w[0]),ym=ix<0?'':w[1]+'-'+String(ix+1).padStart(2,'0');
+    let parts=S.inst.filter(x=>x.acc===t.to&&(x.paid||[]).includes(ym)).map(x=>{const i=(+ym.slice(0,4)-+x.start.slice(0,4))*12+(+ym.slice(5)-+x.start.slice(5)),q=iParts(x,i);return{n:x.name,c:x.cat||'Lainnya',p:q.p,f:q.f}});
+    if(parts.reduce((s,e)=>s+e.p,0)!==t.amount||parts.reduce((s,e)=>s+e.f,0)!==(t.fee||0))parts=[{n:'Paylater',c:'Lainnya',p:t.amount,f:t.fee||0}];
+    const mk=q=>setDoc(doc(col('transactions')),{...q,date:t.date,createdAt:t.createdAt||Date.now()});
+    parts.forEach(e=>{const lb=e.n+' '+(ym?ymL(ym):'');
+      if(e.p>0){mk({type:'expense',acc:t.from,amount:e.p,cat:e.c,tag:'',note:'Cicilan '+lb});mk({type:'loan',acc:t.to,amount:e.p,label:'Bayar utang Paylater',note:lb})}
+      if(e.f>0)mk({type:'expense',acc:t.from,amount:e.f,cat:'Bunga cicilan',tag:'',note:'Bunga '+lb})});
+    deleteDoc(doc(col('transactions'),t.id))});
+  toast('Data cicilan lama diperbarui')}
 const saveB=b=>setDoc(doc(db,'users',S.uid,'meta','profile'),{budget:b},{mergeFields:['budget']});
 const bar=(p,c)=>`<div style="height:6px;background:var(--bg);border-radius:4px;margin-top:5px"><div style="height:6px;border-radius:4px;width:${Math.min(100,Math.max(0,p*100))}%;background:var(${c||(p<.7?'--teal':p<1?'--debt':'--exp')})"></div></div>`;
 function cap(){const n=new Date();let net=0,cnt=0;[1,2,3].forEach(i=>{const d=new Date(n.getFullYear(),n.getMonth()-i,1),m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');let a=0,o=0,any=false;
@@ -595,6 +617,7 @@ $('ak').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.id==='ps'){await saveP({name:$('pn').value.trim(),bio:$('pb').value.trim(),frame:dr.frame,photo:dr.photo});toast('Profil disimpan')}
   if(t.id==='lo'&&await yes('Keluar dari akun?','Keluar'))signOut(auth);
   if(t.id==='rjson')$('rfile').click();
+  if(t.id==='mig')migrasi();
   if(t.id==='ecsv'){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';dl('mytabungan.csv','\ufeff'+['Tanggal,Jenis,Akun/Dari,Ke,Nominal,Biaya admin,Kategori,Tag,Catatan'].concat(S.tx.map(x=>[x.date,x.type,A(x.acc||x.from).name,x.to?A(x.to).name:'',x.amount,x.fee||0,x.cat,x.tag,x.note].map(q).join(','))).join('\n'),'text/csv')}
   if(t.id==='ejson')dl('mytabungan-backup.json',JSON.stringify({accounts:S.acc,transactions:S.tx,installments:S.inst,goals:S.goals,loans:S.loans,recurring:S.rec,profile:{...S.prof,photo:undefined}},null,1),'application/json')};
 $('pn').oninput=drawAk;
